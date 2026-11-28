@@ -52,6 +52,22 @@ void init_algorithms(py::module_& m)
 {
     auto alg = m.def_submodule("algorithms", "Engine2D stable algorithm facade (L1 core)");
 
+    alg.def("list_algorithms", []() {
+        std::vector<py::dict> out;
+        for (const auto& info : Eg2d::listAlgorithms())
+        {
+            py::dict d;
+            d["id"] = info.id;
+            d["name"] = info.name;
+            d["version"] = info.version;
+            d["precision_mm"] = info.precisionMm;
+            d["pure"] = (info.flags & EG2D_ALGO_FLAG_PURE) != 0;
+            d["cancellable"] = (info.flags & EG2D_ALGO_FLAG_CANCELLABLE) != 0;
+            out.push_back(std::move(d));
+        }
+        return out;
+    }, "Enumerate stable algorithms and their capabilities (discoverability)");
+
     alg.def("version", []() { return Eg2d_GetVersion(); }, "Packed semantic version of the stable facade");
     alg.def("abi_version", []() { return Eg2d_GetAbiVersion(); }, "ABI major version");
     alg.def("precision_mm", []() { return Eg::kEngine2DQuantizationMm; }, "Engine2D internal quantization step (mm)");
