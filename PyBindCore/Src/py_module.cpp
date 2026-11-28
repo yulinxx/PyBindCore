@@ -6,6 +6,7 @@ namespace py = pybind11;
 void init_types(py::module_& m);
 void init_document(py::module_& m);
 void init_snapshot(py::module_& m);
+void init_algorithms(py::module_& m);
 
 PYBIND11_MODULE(_apr_core, m)
 {
@@ -18,4 +19,5 @@ PYBIND11_MODULE(_apr_core, m)
     init_types(m);
     init_document(m);
     init_snapshot(m);
+    init_algorithms(m);
 }
