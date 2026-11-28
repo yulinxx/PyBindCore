@@ -100,6 +100,59 @@ void init_algorithms(py::module_& m)
        py::arg("fill_rule") = static_cast<int>(EG2D_FILL_NONZERO),
        "Boolean operation on two closed polylines (mm)");
 
+    alg.def("fill_paths", [](const std::vector<std::vector<std::pair<double, double>>>& raw,
+                             double spacing, double angleDeg, int fillType, int fillDirection,
+                             unsigned precision, double margin, double kerf, int crossFill) {
+        if (raw.empty())
+        {
+            return std::vector<std::vector<std::pair<double, double>>>{};
+        }
+        Eg2dFillParams p{};
+        p.structSize = sizeof(p);
+        p.spacing = spacing;
+        p.angleDeg = angleDeg;
+        p.fillType = fillType;
+        p.fillDirection = fillDirection;
+        p.precision = precision;
+        p.margin = margin;
+        p.kerf = kerf;
+        p.crossFill = crossFill;
+
+        Eg2d::PathSet src = Eg2d::PathSet::fromPoints(toPaths(raw).front());
+        return toPairs(Eg2d::fill(src, p).toPaths());
+    }, py::arg("contours"), py::arg("spacing"), py::arg("angle_deg") = 0.0,
+       py::arg("fill_type") = static_cast<int>(EG2D_FILL_L2R),
+       py::arg("fill_direction") = static_cast<int>(EG2D_FILL_B2T),
+       py::arg("precision") = 1000u,
+       py::arg("margin") = 0.0, py::arg("kerf") = 0.0, py::arg("cross_fill") = 0,
+       "Line-fill a closed contour; returns open scanline segments (mm)");
+
+    alg.def("array_paths", [](const std::vector<std::vector<std::pair<double, double>>>& raw,
+                              int type, int rows, int cols, double rowSpacing, double colSpacing,
+                              int count, double angle, double radius) {
+        if (raw.empty())
+        {
+            return std::vector<std::vector<std::pair<double, double>>>{};
+        }
+        Eg2dArrayParams p{};
+        p.structSize = sizeof(p);
+        p.type = type;
+        p.rows = rows;
+        p.cols = cols;
+        p.rowSpacing = rowSpacing;
+        p.colSpacing = colSpacing;
+        p.count = count;
+        p.angle = angle;
+        p.radius = radius;
+
+        Eg2d::PathSet src = Eg2d::PathSet::fromPoints(toPaths(raw).front());
+        return toPairs(Eg2d::arrayOp(src, p).toPaths());
+    }, py::arg("contours"), py::arg("type") = static_cast<int>(EG2D_ARRAY_RECTANGULAR),
+       py::arg("rows") = 3, py::arg("cols") = 3,
+       py::arg("row_spacing") = 10.0, py::arg("col_spacing") = 10.0,
+       py::arg("count") = 6, py::arg("angle") = 360.0, py::arg("radius") = 50.0,
+       "Array a closed contour; returns the generated loops (mm)");
+
     // 常量导出，避免调用方硬编码魔法数字。
     alg.attr("JOIN_ROUND") = static_cast<int>(EG2D_JOIN_ROUND);
     alg.attr("JOIN_SQUARE") = static_cast<int>(EG2D_JOIN_SQUARE);
@@ -110,4 +163,10 @@ void init_algorithms(py::module_& m)
     alg.attr("BOOL_XOR") = static_cast<int>(EG2D_BOOL_XOR);
     alg.attr("FILL_NONZERO") = static_cast<int>(EG2D_FILL_NONZERO);
     alg.attr("FILL_EVENODD") = static_cast<int>(EG2D_FILL_EVENODD);
+    alg.attr("FILL_L2R") = static_cast<int>(EG2D_FILL_L2R);
+    alg.attr("FILL_BOW") = static_cast<int>(EG2D_FILL_BOW);
+    alg.attr("FILL_R2L") = static_cast<int>(EG2D_FILL_R2L);
+    alg.attr("FILL_BI") = static_cast<int>(EG2D_FILL_BI);
+    alg.attr("ARRAY_RECTANGULAR") = static_cast<int>(EG2D_ARRAY_RECTANGULAR);
+    alg.attr("ARRAY_CIRCULAR") = static_cast<int>(EG2D_ARRAY_CIRCULAR);
 }

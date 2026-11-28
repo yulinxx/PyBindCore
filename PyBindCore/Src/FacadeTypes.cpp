@@ -26,6 +26,8 @@ namespace PyFacade
             return "spline";
         case Eg::EType::SMARTLINE:
             return "smartline";
+        case Eg::EType::PATH:
+            return "path";
         case Eg::EType::TEXT:
             return "text";
         case Eg::EType::BAR_CODE:
