@@ -103,61 +103,37 @@ namespace PyFacade
         // basePoint / bClosed 不在 AprEntity 基类上：Engine 侧已把 2D 语义字段下移到
         // AprEntity2D 中间层（Engine/AprEntity/AprEntity2D.h:28-29），3D 图元不携带这两个字段。
         // 只有 2D 图元才需要取，且必须先按类型确认再转换，避免对 3D 图元错误下转。
-        switch (entity.eType)
-        {
-        case Eg::EType::POINT:
-        case Eg::EType::LINE:
-        case Eg::EType::CIRCLE:
-        case Eg::EType::POLYGON:
+        if (Eg::supports2DGeometry(entity))
         {
             const auto& entity2d = static_cast<const Eg::AprEntity2D&>(entity);
             snapshot.basePoint = toVec2(entity2d.basePoint);
             snapshot.closed = entity2d.bClosed;
-            break;
         }
 
-        default:
-            break;
+        using Fn = void (*)(const Eg::AprEntity&, EntitySnapshot&);
+        struct Handler { Eg::EType type; Fn fn; };
+        static const Handler kHandlers[] = {
+            {Eg::EType::POINT, [](const Eg::AprEntity&, EntitySnapshot&) {}},
+            {Eg::EType::LINE, [](const Eg::AprEntity& e, EntitySnapshot& s) {
+                const auto& line = static_cast<const Eg::AprLine&>(e);
+                s.points.reserve(line.pointRef().size());
+                for (const Ut::Vec2d& p : line.pointRef()) s.points.push_back(toVec2(p));
+            }},
+            {Eg::EType::CIRCLE, [](const Eg::AprEntity& e, EntitySnapshot& s) {
+                const auto& circle = static_cast<const Eg::AprCircle&>(e);
+                s.radius = circle.dRadius;
+            }},
+            {Eg::EType::POLYGON, [](const Eg::AprEntity& e, EntitySnapshot& s) {
+                const auto& polygon = static_cast<const Eg::AprPolygon&>(e);
+                const auto& verts = polygon.vertices();
+                s.points.reserve(verts.size());
+                for (const Ut::Vec2d& p : verts) s.points.push_back(toVec2(p));
+            }},
+        };
+        for (const auto& h : kHandlers) {
+            if (h.type == entity.eType) { h.fn(entity, snapshot); return snapshot; }
         }
-
-        switch (entity.eType)
-        {
-        case Eg::EType::POINT:
-            return snapshot;
-
-        case Eg::EType::LINE:
-        {
-            const auto& line = static_cast<const Eg::AprLine&>(entity);
-            snapshot.points.reserve(line.pointRef().size());
-            for (const Ut::Vec2d& p : line.pointRef())
-            {
-                snapshot.points.push_back(toVec2(p));
-            }
-            return snapshot;
-        }
-
-        case Eg::EType::CIRCLE:
-        {
-            const auto& circle = static_cast<const Eg::AprCircle&>(entity);
-            snapshot.radius = circle.dRadius;
-            return snapshot;
-        }
-
-        case Eg::EType::POLYGON:
-        {
-            const auto& polygon = static_cast<const Eg::AprPolygon&>(entity);
-            const auto& verts = polygon.vertices();
-            snapshot.points.reserve(verts.size());
-            for (const Ut::Vec2d& p : verts)
-            {
-                snapshot.points.push_back(toVec2(p));
-            }
-            return snapshot;
-        }
-
-        default:
-            return std::nullopt;
-        }
+        return std::nullopt;
     }
 
     SceneSnapshot exportSnapshot(const Eg::SceneManager& scene)
